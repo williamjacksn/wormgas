@@ -1,7 +1,7 @@
 import logging
 import secrets
 
-import discord.ext
+import discord.ext.commands
 
 import wormgas.wormgas
 
