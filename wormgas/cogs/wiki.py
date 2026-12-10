@@ -1,7 +1,7 @@
 import logging
 import textwrap
 
-import discord.ext
+import discord.ext.commands
 import wikipedia
 
 import wormgas.wormgas
@@ -19,9 +19,10 @@ class WikiCog(discord.ext.commands.Cog, name="Wikipedia"):
     ) -> None:
         """Look up information on Wikipedia."""
 
-        self.bot.db.command_log_insert(
-            ctx.author.id, ctx.command.qualified_name, ctx.message.content
-        )
+        if ctx.command:
+            self.bot.db.command_log_insert(
+                ctx.author.id, ctx.command.qualified_name, ctx.message.content
+            )
 
         try:
             page = wikipedia.page(search_terms, auto_suggest=False)
