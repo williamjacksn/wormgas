@@ -1,6 +1,7 @@
 import datetime as dt
 import enum
 import logging
+import re
 import time
 import uuid
 import zoneinfo
@@ -160,10 +161,10 @@ class RainwaveCog(discord.ext.commands.Cog, name="Rainwave"):
         d = await self.rw_user_search(rw_user_id, key, username)
         return d.get("user").get("user_id")
 
-    async def get_id_for_user(self, user: discord.User) -> int:
+    async def get_id_for_user(self, user: discord.User | discord.Member) -> int | None:
         user_id = str(user.id)
         user_info = await self.rw_user_search_by_discord_user_id(user_id)
-        return user_info.get("user", {}).get("user_id")
+        return (user_info.get("user") or {}).get("user_id")
 
     async def get_key_for_user(self, user: discord.User) -> str:
         return self.bot.db.rw_api_keys_get(user.id)
@@ -941,6 +942,37 @@ class RainwaveCog(discord.ext.commands.Cog, name="Rainwave"):
             await ctx.author.send(f"You successfully voted for {song_string}")
         else:
             await ctx.author.send("Your attempt to vote was not successful.")
+
+    @discord.ext.commands.command()
+    async def wrapped(
+        self, ctx: discord.ext.commands.Context, *, year: str | None = None
+    ) -> None:
+        """Get your Rainwave Wrapped link by direct message.
+
+        Use "!wrapped" for the current year or "!wrapped 2025" for a specific year."""
+
+        self.bot.db.command_log_insert(
+            ctx.author.id, ctx.command.qualified_name, ctx.message.content
+        )
+
+        if year is None:
+            year = str(dt.datetime.now(dt.UTC).year)
+        elif not re.fullmatch(r"[0-9]{4}", year):
+            await ctx.author.send(
+                "Use **!wrapped** or specify a year like **!wrapped 2025**."
+            )
+            return
+
+        listener_id = await self.get_id_for_user(ctx.author)
+        if listener_id is None:
+            await ctx.author.send(
+                "I couldn't find a Rainwave account linked to your Discord account."
+            )
+            return
+
+        await ctx.author.send(
+            f"https://library.rainwave.cc/wrapped/{listener_id}/{year}"
+        )
 
     @discord.ext.commands.Cog.listener()
     async def on_member_update(
